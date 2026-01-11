@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thai Art Sliding Puzzle</title>
+
+<style>
+.container {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0 10px;
+}
+  body {
+    margin: 0;
+    font-family: "TH Sarabun New", sans-serif;
+    background: #f7f3ea;
+    color: #3a2e1f;
+    text-align: center;
+  }
+
+  header {
+    padding: 20px;
+  }
+
+  h1 {
+    margin-bottom: 6px;
+  }
+
+  .subtitle {
+    font-size: 18px;
+  }
+
+  .gallery img {
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    margin: 6px;
+    border: 3px solid #c9a14a;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(4, 80px);
+    gap: 4px;
+    margin: 20px auto;
+  }
+
+  .tile {
+    width: 80px;
+    height: 80px;
+    background-size: 320px 320px;
+    border: 1px solid #c9a14a;
+    box-sizing: border-box;
+  }
+
+  .empty {
+    background: #3a2e1f;
+  }
+
+  .info {
+    font-size: 18px;
+    margin: 10px;
+  }
+
+  button {
+    margin: 6px;
+    padding: 8px 14px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  ul {
+    max-width: 420px;
+    margin: 10px auto;
+    text-align: left;
+    padding-left: 20px;
+  }
+
+  footer {
+    margin-top: 20px;
+    padding-bottom: 20px;
+    font-size: 14px;
+    color: #6b5a3a;
+  }
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <h1>Thai Art Sliding Puzzle</h1>
+  <div class="subtitle">
+    เกมต่อภาพลายไทยเพื่อการเรียนรู้ ศิลปะ และสมาธิ
+  </div>
+</header>
+
+<div class="gallery">
+  <img src="thai1.jpg" onclick="selectImage('thai1.jpg')">
+  <img src="thai2.jpg" onclick="selectImage('thai2.jpg')">
+  <img src="thai3.jpg" onclick="selectImage('thai3.jpg')">
+  <img src="thai4.jpg" onclick="selectImage('thai4.jpg')">
+  <img src="thai5.jpg" onclick="selectImage('thai5.jpg')">
+</div>
+
+<div class="board" id="board"></div>
+
+<div class="info">
+  ⏱ เวลา: <span id="time">0</span> วินาที |
+  🔢 ขยับ: <span id="moves">0</span> ครั้ง
+</div>
+
+<button onclick="shuffle()">🔄 เริ่มใหม่</button>
+<button onclick="showOriginal()">👁 ดูภาพต้นฉบับ</button>
+
+<h3>📊 ประวัติการเล่น (10 รอบล่าสุด)</h3>
+<ul id="history"></ul>
+
+<footer>
+  © 2026 Thai Art Sliding Puzzle <br>
+  สื่อดิจิทัลเพื่อการศึกษาและเผยแพร่วัฒนธรรมไทย <br><br>
+  จัดทำโดย ครูอิทธิเดชน์ เก้านพรัตน์ <br>
+  กลุ่มสาระการเรียนรู้ศิลปะ โรงเรียนโยธินบูรณะ
+</footer>
+
+<script>
+  const board = document.getElementById("board");
+  const timeEl = document.getElementById("time");
+  const moveEl = document.getElementById("moves");
+  const historyEl = document.getElementById("history");
+
+  const size = 4;
+  const tileSize = 80;
+
+  let image = "thai1.jpg";
+  let tiles = [...Array(15).keys()].map(n => n + 1).concat(null);
+  let moves = 0;
+  let time = 0;
+  let timer;
+
+  function selectImage(img) {
+    image = img;
+    shuffle();
+  }
+
+  function render() {
+    board.innerHTML = "";
+    tiles.forEach((value, index) => {
+      const div = document.createElement("div");
+      div.className = "tile";
+      div.style.backgroundImage = `url(${image})`;
+
+      if (value === null) {
+        div.classList.add("empty");
+        div.style.backgroundImage = "none";
+      } else {
+        const row = Math.floor((value - 1) / size);
+        const col = (value - 1) % size;
+        div.style.backgroundPosition =
+          `-${col * tileSize}px -${row * tileSize}px`;
+        div.onclick = () => moveTile(index);
+      }
+      board.appendChild(div);
+    });
+  }
+
+  function moveTile(index) {
+    const empty = tiles.indexOf(null);
+    const valid = [
+      empty - 1, empty + 1,
+      empty - size, empty + size
+    ];
+
+    if (valid.includes(index)) {
+      [tiles[index], tiles[empty]] = [tiles[empty], tiles[index]];
+      moves++;
+      moveEl.textContent = moves;
+      render();
+      checkWin();
+    }
+  }
+
+  function shuffle() {
+    clearInterval(timer);
+    moves = 0;
+    time = 0;
+    moveEl.textContent = 0;
+    timeEl.textContent = 0;
+
+    do {
+      tiles.sort(() => Math.random() - 0.5);
+    } while (!isSolvable());
+
+    timer = setInterval(() => {
+      time++;
+      timeEl.textContent = time;
+    }, 1000);
+
+    render();
+  }
+
+  function checkWin() {
+    for (let i = 0; i < 15; i++) {
+      if (tiles[i] !== i + 1) return;
+    }
+    clearInterval(timer);
+    saveHistory();
+    alert("🎉 ต่อภาพสำเร็จ! ขอบคุณที่ร่วมเรียนรู้ศิลปะไทย");
+  }
+
+  function isSolvable() {
+    let inv = 0;
+    for (let i = 0; i < 15; i++) {
+      for (let j = i + 1; j < 15; j++) {
+        if (tiles[i] && tiles[j] && tiles[i] > tiles[j]) inv++;
+      }
+    }
+    const rowFromBottom = size - Math.floor(tiles.indexOf(null) / size);
+    return (inv + rowFromBottom) % 2 === 0;
+  }
+
+  function showOriginal() {
+    window.open(image, "_blank");
+  }
+
+  function saveHistory() {
+    const history = JSON.parse(localStorage.getItem("puzzleHistory")) || [];
+    history.unshift({
+      image: image,
+      time: time,
+      moves: moves,
+      date: new Date().toLocaleString("th-TH")
+    });
+    localStorage.setItem("puzzleHistory", JSON.stringify(history));
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const history = JSON.parse(localStorage.getItem("puzzleHistory")) || [];
+    historyEl.innerHTML = "";
+    history.slice(0, 10).forEach((h, i) => {
+      const li = document.createElement("li");
+      li.textContent =
+        `รอบที่ ${i + 1} | ${h.image} | ⏱ ${h.time} วิ | 🔢 ${h.moves} ครั้ง | ${h.date}`;
+      historyEl.appendChild(li);
+    });
+  }
+
+  shuffle();
+  renderHistory();
+</script>
+</div>
+</body>
+</html>
